@@ -2,27 +2,38 @@
 setlocal EnableExtensions DisableDelayedExpansion
 
 echo ============================================================================
-echo  VIctory-NVIDIA (923e38c) - RTX 3060 Ti 8GB / 16GB RAM
-echo  Clean 923e38c - 1280x720 Series S - DLSS Quality (FG OFF, ocean read-back)
+echo  victory VVV - VIctory-NVIDIA 923e38c (C5FF280B)
+echo  RTX 3060 Ti 8GB / 16GB RAM - 1280x720 Series S - DLSS Quality (FG OFF)
 echo ============================================================================
-echo  TIP (16 GB RAM): Close Chrome, VS Code, Discord, and heavy apps first!
+echo  TIP (16 GB RAM): Close Chrome, VS Code, Discord and heavy apps first.
 echo  In-game: F1 = Settings menu, F3 = Stats overlay.
 echo ============================================================================
 echo.
 
 set "REPO=%~dp0"
 if "%REPO:~-1%"=="\" set "REPO=%REPO:~0,-1%"
-if not defined VICTORY_GAME_DIR set "VICTORY_GAME_DIR=C:\Users\VVV\Downloads\GTA6.Xbox.v1.0.2.1-CYBERLEEK"
-set "EXE=%REPO%\target\release\victory.exe"
-set "GAME=%VICTORY_GAME_DIR%\game_scarlett_master.exe"
 
+rem --- victory.exe: shipped at repo root, or a built target\release copy ---
+set "EXE=%REPO%\victory.exe"
+if not exist "%EXE%" set "EXE=%REPO%\target\release\victory.exe"
 if not exist "%EXE%" (
-  echo ERROR: Missing %EXE%
+  echo ERROR: victory.exe not found (repo root or target\release).
   pause
   exit /b 1
 )
+
+rem --- game: saved config, env, then auto-detect ---
+set "GAME="
+if exist "%REPO%\game-path.txt" set /p "GAME=" < "%REPO%\game-path.txt"
+if not defined GAME set "GAME=%VICTORY_GAME_DIR%\game_scarlett_master.exe"
 if not exist "%GAME%" (
-  echo ERROR: Missing %GAME%
+  for %%D in ("%REPO%" "%REPO%\.." "%CD%" "C:\Users\%USERNAME%\Downloads\GTA6.Xbox.v1.0.2.1-CYBERLEEK") do (
+    if exist "%%~D\game_scarlett_master.exe" set "GAME=%%~D\game_scarlett_master.exe"
+  )
+)
+if not exist "%GAME%" (
+  echo ERROR: game_scarlett_master.exe not found.
+  echo Run Play-VVV.bat first to select the game folder.
   pause
   exit /b 1
 )
@@ -32,7 +43,7 @@ set "VICTORY_CACHE_DIR=%LOCALAPPDATA%\VIctory\cache-nv-clean"
 set "VICTORY_DISPLAY_MODE=1280x720"
 set "VICTORY_HOST_WAVE=32"
 
-rem Clean submission & rendering (VICTORY_THIN=0, default 500ms pipeline wait)
+rem Clean submission and rendering (VICTORY_THIN=0, default 500ms pipeline wait)
 set "VICTORY_THIN=0"
 set "VICTORY_JOIN_PARTS=6"
 set "VICTORY_RELAY=1"
@@ -90,16 +101,13 @@ set "VICTORY_FRAMEGEN_X=0"
 rem Safe 8GB VRAM / 16GB RAM budgets (NO hard texture/geometry starvation caps)
 set "VICTORY_WINDOWS_BAR_MB=256"
 set "VICTORY_TEXTURE_ROOM_PERCENT=65"
-rem Slot eviction stays OFF: it let the title's live textures go and the boat
-rem and character skins came back as torn garbage (see cand-923e38c-memstack).
+rem Slot eviction stays OFF: it released live textures and broke boats/faces.
 set "VICTORY_SLOT_EVICT=0"
 set "VICTORY_KEEP_FREED=0"
 set "VICTORY_LATE_WAIT_LISTS=256"
 set "VICTORY_SNAPSHOT_POOL=128"
 set "VICTORY_KEEP_SNAPSHOTS_MB=64"
-rem Ocean height/displacement maps: the CPU reads them and the boat floats on
-rem them. The documented default (1) is all four water kinds -- the two extra
-rem small kinds are part of what buoyancy reads, so trim nothing here.
+rem Ocean height/displacement: the CPU reads these; boats float on them.
 set "VICTORY_TEXTURE_BACK=1"
 set "VICTORY_WATER_LIGHT=0"
 set "VICTORY_RAW_VIEWS=0"
@@ -111,7 +119,7 @@ echo Checking shader pipeline cache (fast --used warm)...
 "%EXE%" warm --used --jobs 6
 echo.
 
-start "VIctory-NVIDIA" /high /wait "%EXE%" run "%GAME%" --console series-s --execute
+start "victory VVV" /high /wait "%EXE%" run "%GAME%" --console series-s --execute
 set "RC=%errorlevel%"
 popd
 if not "%RC%"=="0" (
